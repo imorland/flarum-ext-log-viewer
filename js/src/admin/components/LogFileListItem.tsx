@@ -48,8 +48,8 @@ export default class LogFileListItem extends Component<LogFileListItemAttrs> {
           className={classList('LogFile-itemWrapper', { active: selected })}
           role="button"
           tabIndex={0}
-          onclick={() => this.setFile(relativePath)}
-          onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.setFile(relativePath)}
+          onclick={() => this.setFile()}
+          onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.setFile()}
         >
           <div className="LogFile-info">
             <div className="fileName">
@@ -67,15 +67,10 @@ export default class LogFileListItem extends Component<LogFileListItemAttrs> {
           </div>
           <div className="LogFile-actions" onclick={(e: MouseEvent) => e.stopPropagation()}>
             <Tooltip text={app.translator.trans('ianm-log-viewer.admin.viewer.download_log')}>
-              <Button className="Button Button--icon" icon="fas fa-download" onclick={() => this.downloadFile(relativePath)} />
+              <Button className="Button Button--icon" icon="fas fa-download" onclick={() => this.downloadFile()} />
             </Tooltip>
             <Tooltip text={app.translator.trans('ianm-log-viewer.admin.viewer.delete_log')}>
-              <Button
-                className="Button Button--icon Button--danger"
-                icon="fas fa-trash"
-                loading={this.loading}
-                onclick={() => this.deleteFile(relativePath)}
-              />
+              <Button className="Button Button--icon Button--danger" icon="fas fa-trash" loading={this.loading} onclick={() => this.deleteFile()} />
             </Tooltip>
           </div>
         </div>
@@ -83,18 +78,18 @@ export default class LogFileListItem extends Component<LogFileListItemAttrs> {
     );
   }
 
-  setFile(relativePath: string) {
-    this.logState.loadLogFile(relativePath);
+  setFile() {
+    this.logState.loadLogFile(this.file);
   }
 
-  downloadFile(relativePath: string) {
-    this.logState.downloadFile(relativePath);
+  downloadFile() {
+    this.logState.downloadFile(this.file);
   }
 
-  deleteFile(relativePath: string) {
+  deleteFile() {
     this.loading = true;
     this.logState
-      .deleteFile(relativePath)
+      .deleteFile(this.file)
       .catch(() => {})
       .finally(() => {
         this.loading = false;
