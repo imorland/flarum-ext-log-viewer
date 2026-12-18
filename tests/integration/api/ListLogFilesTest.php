@@ -16,6 +16,7 @@ use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use Illuminate\Support\Arr;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class ListLogFilesTest extends TestCase
@@ -478,5 +479,73 @@ class ListLogFilesTest extends TestCase
         if (is_dir($subDir)) {
             rmdir($subDir);
         }
+    }
+
+    public static function nonAsciiFileNames(): array
+    {
+        return [
+            'latin-1' => ['ünïcode-é.log'],
+            'cjk' => ['日志.log'],
+            'emoji' => ['emoji-🔥.log'],
+        ];
+    }
+
+    private function listedId(string $relativePath): ?string
+    {
+        $response = $this->send(
+            $this->request('GET', '/api/logs', ['authenticatedAs' => 3])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $json = json_decode($response->getBody()->getContents(), true);
+
+        foreach ($json['data'] as $item) {
+            if ($item['attributes']['relativePath'] === $relativePath) {
+                return $item['id'];
+            }
+        }
+
+        return null;
+    }
+
+    #[Test]
+    #[DataProvider('nonAsciiFileNames')]
+    public function listed_id_opens_downloads_and_deletes_non_ascii_logfile(string $fileName)
+    {
+        $paths = $this->app()->getContainer()->make('flarum.paths');
+        $subDir = $paths->storage.'/logs/composer';
+        if (! is_dir($subDir)) {
+            mkdir($subDir, 0777, true);
+        }
+        $testFile = $subDir.'/'.$fileName;
+        file_put_contents($testFile, 'non-ascii log content');
+
+        $relativePath = 'composer/'.$fileName;
+        $id = $this->listedId($relativePath);
+
+        $this->assertNotNull($id);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $id);
+
+        $response = $this->send(
+            $this->request('GET', "/api/logs/$id", ['authenticatedAs' => 3])
+        );
+        $this->assertEquals(200, $response->getStatusCode());
+        $json = json_decode($response->getBody()->getContents(), true);
+        $this->assertEquals($relativePath, $json['data']['attributes']['relativePath']);
+        $this->assertStringContainsString('non-ascii log content', $json['data']['attributes']['content']);
+
+        $response = $this->send(
+            $this->request('GET', "/api/logs/download/$id", ['authenticatedAs' => 3])
+        );
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertStringContainsString('non-ascii log content', $response->getBody()->getContents());
+
+        $response = $this->send(
+            $this->request('DELETE', "/api/logs/$id", ['authenticatedAs' => 3])
+        );
+        $this->assertEquals(204, $response->getStatusCode());
+        $this->assertFileDoesNotExist($testFile);
+
+        rmdir($subDir);
     }
 }

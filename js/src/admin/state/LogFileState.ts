@@ -1,12 +1,6 @@
 import app from 'flarum/admin/app';
 import type LogFile from '../models/LogFile';
 
-// Encode a relative path as URL-safe base64 (base64url, RFC 4648 §5) so that
-// paths containing '/' are safe to embed as a single URL path segment.
-function encodeId(relativePath: string): string {
-  return btoa(relativePath).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
 export default class LogFileState {
   file: any;
   loading: boolean;
@@ -58,14 +52,14 @@ export default class LogFileState {
       });
   }
 
-  loadLogFile(relativePath: string) {
+  loadLogFile(file: LogFile) {
     this.loading = true;
     m.redraw();
 
     app
       .request({
         method: 'GET',
-        url: app.forum.attribute('apiUrl') + '/logs/' + encodeId(relativePath),
+        url: app.forum.attribute('apiUrl') + '/logs/' + file.id(),
       })
       .then((result) => {
         this.file = result;
@@ -87,12 +81,12 @@ export default class LogFileState {
     return this.loading;
   }
 
-  downloadFile(relativePath: string) {
-    const url = app.forum.attribute('apiUrl') + '/logs/download/' + encodeId(relativePath);
+  downloadFile(file: LogFile) {
+    const url = app.forum.attribute('apiUrl') + '/logs/download/' + file.id();
     window.open(url, '_blank');
   }
 
-  deleteFile(relativePath: string) {
+  deleteFile(file: LogFile) {
     if (!confirm(String(app.translator.trans('ianm-log-viewer.admin.viewer.confirm_delete')))) {
       return Promise.resolve();
     }
@@ -100,15 +94,15 @@ export default class LogFileState {
     return app
       .request({
         method: 'DELETE',
-        url: app.forum.attribute('apiUrl') + '/logs/' + encodeId(relativePath),
+        url: app.forum.attribute('apiUrl') + '/logs/' + file.id(),
       })
       .then(() => {
         // Clear the currently selected file if it was deleted
-        if (this.file && this.file.data.attributes.relativePath === relativePath) {
+        if (this.file && this.file.data.id === file.id()) {
           this.file = null;
         }
 
-        this.files = this.files.filter((file) => file.relativePath() !== relativePath);
+        this.files = this.files.filter((listed) => listed.id() !== file.id());
 
         return this.refreshList();
       });
