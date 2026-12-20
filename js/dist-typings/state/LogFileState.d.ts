@@ -16,9 +16,9 @@ export default class LogFileState {
      * leaves `listLoaded` false so the list can be loaded again.
      */
     refreshList(): Promise<void>;
-    loadLogFile(relativePath: string): void;
+    loadLogFile(file: LogFile): void;
     getFile(): any;
     isLoading(): boolean;
-    downloadFile(relativePath: string): void;
-    deleteFile(relativePath: string): Promise<void>;
+    downloadFile(file: LogFile): void;
+    deleteFile(file: LogFile): Promise<void>;
 }

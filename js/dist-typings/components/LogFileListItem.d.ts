@@ -12,8 +12,8 @@ export default class LogFileListItem extends Component<LogFileListItemAttrs> {
     loading: boolean;
     oninit(vnode: Mithril.Vnode<LogFileListItemAttrs, this>): void;
     view(): JSX.Element;
-    setFile(relativePath: string): void;
-    downloadFile(relativePath: string): void;
-    deleteFile(relativePath: string): void;
+    setFile(): void;
+    downloadFile(): void;
+    deleteFile(): void;
 }
 export {};
